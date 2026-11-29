@@ -32,6 +32,7 @@ import { USAGE, USAGE_PROGRAM, leanProgram, prune } from "./extract.ts";
 import type { Dirs } from "./dirs.ts";
 import type { Extraction } from "./extract.ts";
 import { TOO_LARGE } from "./graphfile.ts";
+import { moduleFile } from "./project.ts";
 import type { Project } from "./project.ts";
 import { compiledTextHash, lakeTextHash } from "./status.ts";
 
@@ -160,7 +161,7 @@ const sha = (s: string | Buffer) => createHash("sha256").update(s).digest("hex")
 /** The `-D` options Lake compiled a module with, from its trace (docs/LAKE.md). */
 export function traceOptions(p: Project, module: string): string[] {
   try {
-    const t = JSON.parse(readFileSync(join(p.libDir, ...module.split(".")) + ".trace", "utf8"));
+    const t = JSON.parse(readFileSync(moduleFile(p.libDir, module) + ".trace", "utf8"));
     const out: string[] = [];
     for (const inp of t.inputs ?? []) {
       if (!Array.isArray(inp)) continue;
@@ -257,7 +258,7 @@ export class UsagePass {
       if (known) return known;
       if (missing.has(m) || seen.has(m)) return null;
       seen.add(m);
-      const base = join(p.libDir, ...m.split("."));
+      const base = moduleFile(p.libDir, m);
       let own: string;
       try {
         own = readFileSync(base + ".olean.hash", "utf8").trim();

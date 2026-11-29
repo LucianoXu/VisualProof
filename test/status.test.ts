@@ -51,6 +51,8 @@ after(() => dir && rmSync(dir, { recursive: true, force: true }));
 test("header imports, comments included", () => {
   const text = "/-- doc -/\n-- note\nimport A.B\n/- block\n  import Nope -/\npublic import C -- trailing\nimport all D\n\ndef x := 1\nimport E";
   assert.deepEqual(parseImports(text), ["A.B", "C", "D"]);
+  // a module's name in «», a dot or a hyphen in it, as Lean writes it: the graph's name for it
+  assert.deepEqual(parseImports("import «a-b».C\nimport «a.b».D -- note\npublic import «Plain».«x y»\n"), ["«a-b».C", "«a.b».D", "Plain.«x y»"]);
 });
 
 test("Lake's text hash, against a trace it wrote", { skip: !haveLake }, () => {

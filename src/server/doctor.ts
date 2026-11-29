@@ -14,7 +14,7 @@ import { cmp, packageVersion, parseVersion, satisfies } from "./version.ts";
 import { choose, FROM_PACKAGE, installCommand, newerThan, newest, notesOf, npmCommand, PACKAGE_ROOT, readInfo, sameMinor, Versions } from "./updates.ts";
 
 export { packageVersion, satisfies };
-import { ProjectError, openProject, targetsInWords } from "./project.ts";
+import { ProjectError, moduleFile, openProject, targetsInWords } from "./project.ts";
 import { DEFAULT_JOBS, inGB, jobsAdvice, memoryFloor, onMathlib, WORKER_PEAK } from "./usage.ts";
 
 /** ok; fail: VisualProof cannot run until it is fixed; warn: it runs, without something; info: optional */
@@ -263,14 +263,14 @@ export function doctor(o: DoctorOptions): Report {
     checks.push({ level: "warn", what: `${name} is not installed: elan downloads it when VisualProof first runs Lake here`, fix: `elan toolchain install ${name}` });
   }
   const from = o.roots.length ? "--root" : existsSync(join(root, "lakefile.toml")) ? "lakefile.toml" : "lakefile.lean";
-  const missing = roots.filter((r) => !existsSync(join(libDir, ...r.split(".")) + ".olean"));
+  const missing = roots.filter((r) => !existsSync(moduleFile(libDir, r) + ".olean"));
   const mathlib = onMathlib(root);
   checks.push(
     missing.length === 0
       ? { level: "ok", what: `built: ${targetsInWords(project)} (from ${from})` }
       : {
           level: "fail",
-          what: `not built: ${missing.slice(0, 5).join(", ")}${missing.length > 5 ? ` and ${missing.length - 5} more` : ""} (${relative(root, join(libDir, ...missing[0].split("."))) + ".olean"} is missing; from ${from})`,
+          what: `not built: ${missing.slice(0, 5).join(", ")}${missing.length > 5 ? ` and ${missing.length - 5} more` : ""} (${relative(root, moduleFile(libDir, missing[0])) + ".olean"} is missing; from ${from})`,
           fix: `in ${root}: ${mathlib ? "lake exe cache get && " : ""}lake build${o.roots.length === 0 && from === "lakefile.lean" ? ", or name the modules to read with --root" : ""}`,
         },
   );
