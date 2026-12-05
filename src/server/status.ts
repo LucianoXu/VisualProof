@@ -19,14 +19,16 @@ import { tracked } from "./children.ts";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { BuildStatus, FileState, FileStatus } from "../shared/build.ts";
+import { leanModule, moduleFile, moduleName } from "./project.ts";
 import type { Project } from "./project.ts";
 
 export type { BuildStatus, FileState, FileStatus };
 
-const IMPORT_RE = /^\s*(?:public\s+|private\s+)?(?:meta\s+)?import\s+(?:all\s+)?([^\s-]+)/;
+const IMPORT_RE = /^\s*(?:public\s+|private\s+)?(?:meta\s+)?import\s+(?:all\s+)?((?:«[^»]*»|[^\s«-])+)/;
 
 /** The imports in a file's header: everything up to the first line that is not blank, a
- *  comment, `module`, `prelude` or an import. */
+ *  comment, `module`, `prelude` or an import; each module by its name as Lean writes it
+ *  (server/project.ts, `moduleName`). */
 export function parseImports(text: string): string[] {
   const out: string[] = [];
   let inBlock = false;
@@ -61,7 +63,7 @@ export function parseImports(text: string): string[] {
     if (!line || line === "module" || line === "prelude") continue;
     const m = IMPORT_RE.exec(line);
     if (!m) break;
-    out.push(m[1]);
+    out.push(leanModule(m[1]));
   }
   return out;
 }
@@ -119,7 +121,7 @@ function compiledBy(p: Project, cmds: Iterable<string>): Set<string> {
     if (at < 0) continue;
     const rest = line.slice(at + marker.length);
     const path = rest.slice(0, rest.indexOf(".olean"));
-    if (path) out.add(path.split("/").join("."));
+    if (path) out.add(moduleName(path.split("/")));
   }
   return out;
 }
@@ -310,7 +312,7 @@ export function compiledFrom(t: TraceInfo, traceAt: number, src: { hash: string;
 }
 
 function probe(p: Project, m: ModuleInfo): Probe {
-  const base = join(p.libDir, ...m.name.split("."));
+  const base = moduleFile(p.libDir, m.name);
   const trace = mtime(base + ".trace");
   const t = trace !== null ? readTrace(base + ".trace", trace, "/" + m.file) : { warnings: 0, sorry: false, builtFrom: null, restored: false, depHash: null };
   const src = sourceHash(join(p.root, m.file));
@@ -345,7 +347,7 @@ export function outputsOf(probes: Map<string, Probe>): string {
  *  the graph says about the module's declarations (their places in the file among them) is about
  *  that text. */
 export function compiledTextHash(p: Project, module: string, file: string): string | null {
-  const base = join(p.libDir, ...module.split("."));
+  const base = moduleFile(p.libDir, module);
   const trace = mtime(base + ".trace");
   if (trace === null || mtime(base + ".olean") === null) return null;
   return compiledFrom(readTrace(base + ".trace", trace, "/" + file), trace, sourceHash(join(p.root, file)), base + ".trace");
@@ -489,7 +491,7 @@ export function importable(p: Project, mods: Map<string, ModuleInfo>): string[] 
     if (hit !== undefined) return hit;
     if (seen.has(name)) return true;
     seen.add(name);
-    const has = existsSync(join(p.libDir, ...name.split(".")) + ".olean");
+    const has = existsSync(moduleFile(p.libDir, name) + ".olean");
     const res = has && (mods.get(name)?.imports ?? []).every((i) => check(i, seen));
     ok.set(name, res);
     return res;

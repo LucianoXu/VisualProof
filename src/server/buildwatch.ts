@@ -11,6 +11,7 @@
 import { existsSync, statfsSync, watch } from "node:fs";
 import type { FSWatcher } from "node:fs";
 import { dirname, join } from "node:path";
+import { moduleFile } from "./project.ts";
 import type { Project } from "./project.ts";
 import type { ModuleInfo } from "./status.ts";
 
@@ -61,7 +62,7 @@ export function moduleDirs(p: Project, mods: Map<string, ModuleInfo>): Set<strin
   const out = new Set<string>();
   for (const m of mods.values()) {
     out.add(dirname(join(p.root, m.file)));
-    out.add(dirname(join(p.libDir, ...m.name.split("."))));
+    out.add(dirname(moduleFile(p.libDir, m.name)));
   }
   return out;
 }

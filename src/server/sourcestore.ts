@@ -31,6 +31,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync,
 import { join } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 import type { History, SnapshotInfo } from "./history.ts";
+import { moduleFile, moduleParts } from "./project.ts";
 import type { Project } from "./project.ts";
 import { compiledTextHash, lakeTextHash, parseImports } from "./status.ts";
 
@@ -326,7 +327,7 @@ function knownHashes(cacheDir: string, p: Project, info: SnapshotInfo, reads: st
     const file = p.files.get(m);
     if (!file) continue;
     try {
-      if (statSync(join(p.libDir, ...m.split(".")) + ".olean").mtimeMs > at + 1) continue;
+      if (statSync(moduleFile(p.libDir, m) + ".olean").mtimeMs > at + 1) continue;
     } catch {
       continue;
     }
@@ -431,7 +432,7 @@ export async function backfillSources(h: History, p: Project, cacheDir: string, 
     let n = 0;
     for (const m of modules) {
       // a module no file stands for now (removed since) is read under the path its name gives
-      const file = p.files.get(m) ?? `${m.split(".").join("/")}.lean`;
+      const file = p.files.get(m) ?? `${moduleParts(m).join("/")}.lean`;
       report.of++;
       if (++n % 50 === 0) await pause();
       // the candidates, likeliest first: the commit read, those made on top of it, the working

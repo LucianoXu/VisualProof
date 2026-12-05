@@ -39,6 +39,7 @@ import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renam
 import { join } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 import type { GitSource, Kind, RawGraph, RawNode } from "../shared/graph.ts";
+import { moduleFile } from "./project.ts";
 import type { Project } from "./project.ts";
 import { endsLine } from "./lostfound.ts";
 import { SourceStore, summarize } from "./sourcestore.ts";
@@ -804,7 +805,7 @@ export class History {
       // a module the build before had, which is built now, and which this one lacks, could not be
       // read then (a file failed, or was being written): its declarations did not go
       const have = new Set(b.g.modules.map((m) => m.name));
-      const missing = [...before].filter((m) => !have.has(m) && existsSync(join(p.libDir, ...m.split(".")) + ".olean"));
+      const missing = [...before].filter((m) => !have.has(m) && existsSync(moduleFile(p.libDir, m) + ".olean"));
       before = new Set([...have, ...missing]);
       const r = this.record(b.g, {
         at,
